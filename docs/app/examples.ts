@@ -32,7 +32,7 @@ export const formMarkup = `<form class="af-stack" data-af-validate>
   <button class="af-btn" type="button" data-af-dialog-close>Понятно</button>
 </dialog>`;
 
-export type Example = { id?:string; title:string; description?:string; html:string; js?:string; collapseCode?:boolean; calendarDate?:string; calendarOptions?:CalendarSingleOptions|CalendarRangeOptions; enhancement?:'form'|'date-form'|'panel'|'calendar'|'calendar-component'|'table'|'slides'|'choices' };
+export type Example = { id?:string; title:string; description?:string; html:string; js?:string; collapseCode?:boolean; calendarDate?:string; calendarOptions?:CalendarSingleOptions|CalendarRangeOptions; enhancement?:'design-grid'|'form'|'date-form'|'panel'|'calendar'|'calendar-component'|'table'|'slides'|'choices' };
 export const examples: Record<string,Example[]> = {
   buttons:[
     {title:'Четыре оформления',description:'Primary — основное действие. Secondary, Ghost и Clear — действия с меньшим визуальным весом.',html:`<div class="af-row">
@@ -353,7 +353,7 @@ ${[['info','Новые материалы'],['success','Изменения со�
   <a class="af-link" href="#navigation" aria-current="page">Навигация</a>
   <a class="af-link" href="#forms">Формы и выбор</a>
 </div>`}],
-  grid:[{title:'Панель 12 колонок',description:'Позиция и размеры задаются в единицах родительской сетки. В этом примере блоки растут по содержимому, а на узкой панели перестраиваются в две или одну колонку. Комментарий, показатели и таблица читаются без вложенной прокрутки. Код адаптации доступен под примером.',enhancement:'panel',collapseCode:true,html:`<div id="panel-example" class="panel-demo"></div>`,js:`const controller = Alabuga.renderDocument(
+  grid:[{title:'Сетка 24 × 12 из Figma',description:'1920×1080, ячейка 64 px, промежуток 8 px. Поля: 100 px слева и справа, 176 px сверху, 48 px снизу. Новые документы включают её явно через standardGrid(); старые сохраняют свою геометрию.',enhancement:'design-grid',html:'<div id="design-grid-example"></div>',js:'const grid = Alabuga.standardGrid(); // schema 6'}, {title:'Панель 12 колонок',description:'Позиция и размеры задаются в единицах родительской сетки. В этом примере блоки растут по содержимому, а на узкой панели перестраиваются в две или одну колонку. Комментарий, показатели и таблица читаются без вложенной прокрутки. Код адаптации доступен под примером.',enhancement:'panel',collapseCode:true,html:`<div id="panel-example" class="panel-demo"></div>`,js:`const controller = Alabuga.renderDocument(
   document.querySelector('#panel-example'), documentData
 );
 // documentData — проверенный документ schemaVersion: 1.

@@ -1,5 +1,7 @@
 # Formats, resources and export
 
+Schema 7 adds explicit precise placement with `position.free: true`, accepting fractional coordinates and dimensions in grid units. Rendering and export preserve these values, permit free block overlaps and validate the whole canvas boundary. Schemas 1–6 and integer positions remain readable; fractional values without `free` are rejected.
+
 ## Document compatibility
 
 validateDocument reads schemas 1–4; normalization rules are described below; future schemas fail. Strict validation means new serialized properties need review against old readers and may require an explicit migration/new schema. npm SemVer does not replace schemaVersion.
@@ -40,3 +42,7 @@ Framework 1.3 adds `page.chrome`: `header: {visible, text}` and `number: {visibl
 Documents using chrome normalize to schemaVersion 5; explicit version 5 is preserved. Opening them requires Framework 1.3 or later; documents without chrome keep their previous version 3/4 behavior.
 
 Framework 1.3.1 adds independent number.background (transparent, white, ink, blue, light) and number.color (inherit, ink, blue, white, muted). Absent fields preserve a transparent background and themed text. Solid backgrounds add 2×8 px insets. These fields use schema 5 and require Framework 1.3.1 or later.
+
+## Document grid (schema 6)
+
+`standardGrid()` from `@alabuga/framework/grid` explicitly opts into Figma node 625:1830: a 1920×1080 frame, 24×12 cells of 64 px, 8 px gaps, 100 px side margins, a 176 px top inset and 48 px bottom inset. `grid.frame` defines canvas dimensions and insets; `grid.responsive` defines tablet and phone columns (12 and 4 as web defaults, not values specified by the desktop Figma node). Website height grows with content. `gridFrame()`, `gridRows()` and `remapSectionGrid()` expose bounds and explicit layout conversion without losing component fields. Legacy documents without these fields retain 1600×900 geometry and existing limits. ESM, standalone, export and print share this contract.

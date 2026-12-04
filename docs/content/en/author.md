@@ -342,3 +342,11 @@ The `.panel-demo` wrapper and `demos/panel.css` allow rows to grow with their co
 React owns a host ref; Framework owns its descendants. Mount a controller in useEffect, update its document in a separate effect and destroy it in cleanup. StrictMode remounts must release listeners. tests/consumers/react-document.mjs is the checked example; no separate React package is published.
 
 See [formats/resources](data.md), [brand provenance](brand.md) and the [editor]({{CONSTRUCTOR_URL}}/builder/).
+
+## Document grid (schema 6)
+
+Responsive website rules use the named `af-page-viewport` container: font size follows document width rather than individual widget width. Resizing a block on the same viewport does not activate mobile typography.
+
+For precise placement, schema 7 accepts `position.free: true` and fractional `col`, `row`, `width`, `height`. The origin is `(col − 1) × column pitch`, `(row − 1) × row pitch`; dimensions are cells × pitch minus the gap. `positionBounds()` from `/grid` returns a pixel rectangle. Free blocks may overlap and occupy margins while staying within the canvas. Narrow website viewports use the separate responsive layout. ESM, partial updates, standalone and printing preserve precise geometry; without `free`, integer positions and overlap checks remain in effect.
+
+`standardGrid()` from `@alabuga/framework/grid` explicitly opts into Figma node 625:1830: a 1920×1080 frame, 24×12 cells of 64 px, 8 px gaps, 100 px side margins, a 176 px top inset and 48 px bottom inset. `grid.frame` defines canvas dimensions and insets; `grid.responsive` defines tablet and phone columns (12 and 4 as web defaults, not values specified by the desktop Figma node). Website height grows with content. `gridFrame()`, `gridRows()` and `remapSectionGrid()` expose bounds and explicit layout conversion without losing component fields. Legacy documents without these fields retain 1600×900 geometry and existing limits. ESM, standalone, export and print share this contract.

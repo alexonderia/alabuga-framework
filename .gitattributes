@@ -5,3 +5,5 @@
 *.woff2 binary
 *.webp binary
 *.png binary
+# Preserve archived reference bytes recorded in the design manifest.
+design/figma/grid-2026-11-20/grid.json -text whitespace=cr-at-eol

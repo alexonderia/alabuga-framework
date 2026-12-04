@@ -19,3 +19,4 @@ export type {ResourceOptions} from './assets.js';
 export {exportHTML} from './export.js';
 export type {ExportOptions} from './export.js';
 export {DOCUMENT_SCHEMA_VERSION,SUPPORTED_DOCUMENT_SCHEMA_VERSIONS} from './schema.js';
+export {standardGrid,gridFrame,gridRows,remapSectionGrid} from './grid.js';

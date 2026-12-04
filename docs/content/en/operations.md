@@ -1,10 +1,10 @@
 # Framework publishing and operations
 
-## Preparing the current version 1.3.1
+## Preparing the current version 1.4.0
 
-The candidate version comes from `package.json`. It requires a nonempty `docs/releases/1.3.1.md`; `npm run check:docs` verifies this file before the browser run. When changing the package version, add its corresponding `docs/releases/<version>.md`.
+The candidate version comes from `package.json`. It requires a nonempty `docs/releases/1.4.0.md`; `npm run check:docs` verifies this file before the browser run. When changing the package version, add its corresponding `docs/releases/<version>.md`.
 
-After the build, full Chromium/Firefox/WebKit run, package and consumer verification, run `npm run prepare:release`. It assembles the candidate in `artifacts/release-1.3.1/` and copies the review page to `dist/docs/releases/1.3.1/`; it does not publish. See [version changes](/index.html#changes/release-1-3-1).
+After the build, full Chromium/Firefox/WebKit run, package and consumer verification, run `npm run prepare:release`. It assembles the candidate in `artifacts/release-1.4.0/` and copies the review page to `dist/docs/releases/1.4.0/`; it does not publish. See [version changes](/index.html#changes/release-1-4-0).
 
 ## Release 1.1.0
 

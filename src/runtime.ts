@@ -3,6 +3,8 @@ import { validateDocument, type AFDocument } from './schema.js';
 import { el, button } from './dom.js';
 import { renderWidget } from './widgets.js';
 import {styleSection,experience} from './experience.js';
+import { gridFrame } from './grid.js';
+import { styleGrid } from './grid-layout.js';
 
 export interface DocumentController {
   update(input: unknown): void;
@@ -30,19 +32,20 @@ export function renderDocument(container: HTMLElement, input: unknown,options:Re
   const overflow=()=>slides.flatMap((slide,i)=>{
     const problems:string[]=[];
     const panel=slide.querySelector<HTMLElement>('.af-panel');
-    if(panel && panel.offsetTop+panel.offsetHeight>slide.clientHeight-48)problems.push(`Слайд ${i+1}: заголовок и панель превышают высоту холста`);
+    if(panel && panel.offsetTop+panel.offsetHeight>slide.clientHeight-gridFrame(doc.pages[i].grid).bottom)problems.push(`Слайд ${i+1}: заголовок и панель превышают высоту холста`);
     for(const n of slide.querySelectorAll<HTMLElement>('.af-widget__content,.af-table-scroll')){
       if(n.scrollHeight>n.clientHeight+2 || n.scrollWidth>n.clientWidth+2)problems.push(`Слайд ${i+1}: ${n.closest<HTMLElement>('[data-widget-id]')?.dataset.widgetId}`);
     }
     return problems;
   });
-  const resize=()=>{if(!viewport||!stage)return;const scale=Math.min(1,viewport.clientWidth/1600,document.fullscreenElement?Math.max(100,innerHeight-80)/900:1);stage.style.transform=`scale(${scale})`;viewport.style.height=`${900*scale}px`};
+  const resize=()=>{if(!viewport||!stage)return;const f=gridFrame(doc.pages[index].grid),scale=Math.min(1,viewport.clientWidth/f.width,document.fullscreenElement?Math.max(100,innerHeight-80)/f.height:1);stage.style.width=f.width+'px';stage.style.height=f.height+'px';viewport.style.maxWidth=f.width+'px';viewport.style.setProperty('--af-slide-height',f.height+'px');stage.style.transform=`scale(${scale})`;viewport.style.height=`${f.height*scale}px`};
   const show=(next:number)=>{
     step=0;
     index=Math.max(0,Math.min(slides.length-1,next));
     slides.forEach((s,i)=>{s.classList.toggle('af-slide--active',i===index);s.inert=i!==index;s.setAttribute('aria-hidden',String(i!==index))});
     if(status)status.textContent=`${index+1} / ${slides.length}`;
     reveal();
+    resize();
     if(!options.editing)doc.pages[index]?.widgets.filter(w=>!w.motion?.step).forEach(w=>{const n=slides[index]?.querySelector<HTMLElement>('[data-widget-id="'+w.id+'"]');if(n)fx?.play(n,w)});
     if(!options.editing&&slides[index]&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const transition=doc.pages[index].transition;if(transition&&transition!=='none')slides[index].animate([{opacity:0,transform:transition==='slide'?'translateX(30px)':'none'},{opacity:1,transform:'none'}],{duration:400});}
   };
@@ -81,9 +84,11 @@ export function renderDocument(container: HTMLElement, input: unknown,options:Re
       }
       shell.append(panel);
       styleSection(shell,page.appearance?.background?{...page,appearance:{...page.appearance,background:resolveAsset(page.appearance.background)}}:page,doc.kind);
+      styleGrid(shell,page,doc.kind);
       if(doc.kind==='presentation'){
         const config=page.chrome?.number,n=slides.length+1+(options.slideOffset??0),total=options.slideCount??doc.pages.length;
         if(config?.visible!==false){const number=el('span','af-slide__number',config?.value?.trim()||(config?.format==='total'?`${n} / ${total}`:config?.format==='plain'?String(n):String(n).padStart(2,'0')));number.dataset.position=config?.position??'right';if(config?.background)number.dataset.numberBackground=config.background;if(config?.color)number.dataset.numberColor=config.color;shell.append(number)}
+        if(page.grid.frame){const print=el('style'),f=gridFrame(page.grid),name='af-grid-page-'+slides.length;print.textContent=`@page ${name}{size:${f.width}px ${f.height}px;margin:0}`;root.append(print);shell.style.page=name;}
         slides.push(shell);stage!.append(shell);
       }else root.append(shell);
     }
@@ -117,6 +122,7 @@ export function renderDocument(container: HTMLElement, input: unknown,options:Re
           if(JSON.stringify(oa)===JSON.stringify(na)){
             const panel=shell.querySelector('.af-panel')!;for(const w of p.widgets){const existing=panel.querySelector<HTMLElement>('[data-widget-id="'+w.id+'"]');if(JSON.stringify(old.widgets.find(x=>x.id===w.id))===JSON.stringify(w))continue;const replacement=fresh.querySelector<HTMLElement>('[data-widget-id="'+w.id+'"]')!;if(existing)existing.replaceWith(replacement);else panel.append(replacement)}
             for(const box of panel.querySelectorAll<HTMLElement>('[data-widget-id]'))if(!p.widgets.some(w=>w.id===box.dataset.widgetId))box.remove();
+            styleGrid(shell,p,doc.kind);
           }else{shell.replaceWith(fresh);if(doc.kind==='presentation')slides[i]=fresh}
           temp.destroy();
         });

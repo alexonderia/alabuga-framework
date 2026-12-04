@@ -1,0 +1,30 @@
+{
+  "fileKey": "ObAoKiDwraibmQrxUNvGWI",
+  "nodeId": "625:1830",
+  "capturedOn": "2026-11-20",
+  "method": "Figma get_design_context and get_screenshot; read-only",
+  "frame": {
+    "width": 1920,
+    "height": 1080
+  },
+  "columns": {
+    "count": 24,
+    "width": 64,
+    "gap": 8,
+    "left": 100,
+    "right": 100
+  },
+  "rows": {
+    "count": 12,
+    "height": 64,
+    "gap": 8,
+    "top": 176,
+    "bottom": 48
+  },
+  "webDecision": {
+    "tabletColumns": 12,
+    "mobileColumns": 4,
+    "height": "content-driven",
+    "note": "Responsive counts are implementation defaults; Figma node defines the desktop grid only."
+  }
+}

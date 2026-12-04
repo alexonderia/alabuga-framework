@@ -10,7 +10,7 @@ test('responsive sizes round-trip independently and reject unsafe or ambiguous v
  const result=validateDocument(doc);assert.equal(result.success,true);
  if(result.success){assert.equal(result.data.schemaVersion,4);assert.deepEqual(result.data.pages[0].widgets[0].responsive,widget.responsive)}
  const explicit=validateDocument({...showcase('page'),schemaVersion:4});assert.equal(explicit.success,true);if(explicit.success)assert.equal(explicit.data.schemaVersion,4);
- assert.equal(validateDocument({...showcase('page'),schemaVersion:6}).success,false);
+ assert.equal(validateDocument({...showcase('page'),schemaVersion:8}).success,false);
  for(const size of [{width:0},{width:101},{width:50.5},{minHeight:-1},{minHeight:3201},{minHeight:Infinity},{width:'80'},{height:20}]){
   const invalid:any=structuredClone(doc);invalid.pages[0].widgets[0].responsive.tablet=size;assert.equal(validateDocument(invalid).success,false,JSON.stringify(size));
  }

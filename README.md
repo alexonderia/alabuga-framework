@@ -83,3 +83,7 @@ Private registry deployment, accounts, backup and restore: `infra/registry/READM
 No open-source license is granted for the code, fonts or corporate materials.
 
 All four standalone samples are generated in dist/standalone: index.html, slides.html, landing.html and presentation.html. `node scripts/acceptance.mjs` creates responsive screenshots, all eleven showcase slide images and a PDF from the built site; set ALABUGA_PREVIEW_URL and AF_BROWSER_CHANNEL as needed. Original-source preservation is recorded in docs/split-preservation.ru.md; the unchanged Figma reference is in docs/brand-sources/figma.md.
+
+## Version 1.4.0
+
+`1.4.0` adds an opt-in document grid from Figma `625:1830` and precise placement with `position.free: true`. This local build has not been published. Use `standardGrid`, `gridFrame`, `gridRows`, `positionBounds` and `remapSectionGrid` from the public `@alabuga/framework/grid` entry. Frame and responsive grid metadata use schema 6; precise placement uses schema 7. Legacy documents preserve their layout. Responsive typography follows the document viewport. The archived design source is `design/figma/grid-2026-11-20/`.

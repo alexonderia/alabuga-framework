@@ -1,3 +1,4 @@
+import {standardGrid} from '@alabuga/framework/grid';
 import '@alabuga/framework/standalone.css';
 import {slideFitDocs} from './slide-fit-docs';
 import {releaseHistory} from './release-history';
@@ -51,6 +52,8 @@ app.innerHTML=`<a class="skip-link" href="#content">К содержимому</a
 <aside class="sidebar"><label class="search-box"><span class="af-sr-only">Поиск классов и разделов</span><input class="af-input" id="search" type="search" placeholder="Поиск классов…" autocomplete="off" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd></label><div id="search-results" role="status"></div><nav id="navigation" aria-label="Разделы документации"></nav><div class="sidebar-footer"><span class="status-dot"></span> Рабочее ядро <span>${VERSION}</span></div></aside>
 <main id="content" class="content" tabindex="-1"></main><aside class="toc" aria-label="На этой странице"><span>НА ЭТОЙ СТРАНИЦЕ</span><nav id="toc"></nav><div class="toc-note">Один источник.<br>Живой пример.<br>Точный код.</div></aside>`;
 const main=document.querySelector<HTMLElement>('#content')!;
+history.scrollRestoration='manual';
+let anchorFrame=0;
 const navigation=document.querySelector<HTMLElement>('#navigation')!;
 let category='',navItems:HTMLElement;
 for(const [id,title,group] of pages){
@@ -100,6 +103,7 @@ function mountExample(parent:HTMLElement,example:(typeof examples)[string][numbe
     live.classList.add('example-preview--calendar');
     s.append(codeBlock(`const host = document.querySelector('#${target.id}');\nconst output = document.querySelector('#${output.id}');\nconst calendar = Alabuga.renderCalendar('${date}', value => {\n  output.textContent = 'Выбрано: ' + (typeof value === 'string'\n    ? value : value.start + ' — ' + value.end);\n}, ${JSON.stringify(options,null,2)});\nhost.append(calendar);`,'JavaScript'));
   }
+  if(kind==='design-grid'){const page=makeComposition('blank','presentation');page.grid=standardGrid();const c=renderDocument(live.querySelector<HTMLElement>('#design-grid-example')!,{schemaVersion:6,kind:'presentation',title:'24 × 12 · 1920 × 1080',pages:[page]},{editing:true});controllers.push(c);const panel=live.querySelector<HTMLElement>('.af-panel')!;panel.style.backgroundImage='linear-gradient(to right,color-mix(in srgb,var(--af-color-neutral-300) 30%,transparent) 64px,transparent 64px),linear-gradient(to bottom,color-mix(in srgb,var(--af-color-neutral-300) 30%,transparent) 64px,transparent 64px)';panel.style.backgroundSize='72px 72px';}
   if(kind==='panel'){
     const target=live.querySelector<HTMLElement>('#panel-example')!;const c=renderDocument(target,panelExample);controllers.push(c);
     const controls=el('div','af-row demo-controls');
@@ -124,6 +128,9 @@ function mountExample(parent:HTMLElement,example:(typeof examples)[string][numbe
   }
 }
 function render(){
+  cancelAnimationFrame(anchorFrame);
+  // The skip link is a native in-page anchor, not a documentation route.
+  if(location.hash==='#content'&&main.hasChildNodes())return;
   dispose();controllers.forEach(c=>c.destroy());controllers=[];
   const [route,anchor]=location.hash.slice(1).split('/');
   if(constructorGuides[route]){location.replace(pageHref(route));return}
@@ -165,6 +172,8 @@ npm run test:browser`,'Команды'));
     const all=section('Все переменные','tokens');const list=el('div','token-list');list.tabIndex=0;list.setAttribute('role','region');list.setAttribute('aria-label','CSS tokens');tokens.variables.forEach(v=>{const row=el('div','token-row');row.append(el('code','', '--af-'+v.name.replace(/[\s/+]+/g,'-').toLowerCase()),el('span','',v.type==='COLOR'?'Цвет':'Число'));list.append(row)});all.append(list);paragraph(all,'Исходные значения сохранены в design/figma-tokens.json. Коррекции доступности описаны в руководстве по фирменным источникам.');
   }
   for(const [i,example] of (examples[current]??[]).entries())mountExample(main,example,i);
+  if(current==='grid'){const type=section('Типографика при изменении размера','grid-type');paragraph(type,'Адаптивные правила привязаны к контейнеру af-page-viewport всего документа. Сужение или расширение отдельного блока не переключает мобильные шрифты. Размер текста меняется через настройки типографики или при смене экрана документа.');}
+  if(current==='grid'){const precise=section('Точное размещение · схема 7','precise-position');paragraph(precise,'position.free: true разрешает дробные col/row/width/height без округления к ячейкам. positionBounds(grid, position) из /grid возвращает пиксельный прямоугольник. Свободные блоки могут пересекаться и занимать поля холста. Частичное обновление, standalone HTML и печать используют одну геометрию; адаптивные колонки сайта остаются отдельными. Без free сохраняется прежняя проверка целых ячеек и пересечений.');}
   if(current==='grid'){const rules=section('Правила размещения','rules');paragraph(rules,'По умолчанию: 12 колонок, строка 64 px, промежуток 16 px. col/row начинаются с 1, width/height задают число ячеек. validateDocument отклоняет пересечения и выход за границы. При ширине окна менее 768 px страница становится одноколоночной; порядок виджетов берётся из массива документа.');paragraph(rules,'Размер 1×1 — единица сетки, а не квадрат. Текст и таблица прокручиваются внутри. Состояние календаря хранится в документе; сортировка и страница таблицы при update сбрасываются.');}
   if(current==='widgets'){const registry=section('Реестр виджетов','registry');const table=el('table','af-table');table.innerHTML='<thead><tr><th>Виджет</th><th>Тип</th><th>Минимум</th></tr></thead>';const body=el('tbody');for(const [type,r]of Object.entries(widgetRegistry)){const tr=el('tr');tr.append(el('td','',r.title),el('td','',type),el('td','',`${r.minWidth}×${r.minHeight}`));body.append(tr)}table.append(body);registry.append(table);paragraph(registry,'Изображение принимает HTTP(S), относительный путь или встроенный растр, alt и режим cover/contain. Текст хранится блоками paragraph, heading, list, divider, callout и link. Показатель содержит value и необязательную note.');}
   if(current==='slides'){
@@ -223,7 +232,16 @@ dispose();`,'JavaScript'));
   }
   const footer=el('footer','page-footer');footer.append(el('span','','Alabuga Framework · '+VERSION),el('span','','Общие правила. Свобода композиции.'));main.append(footer);
   dispose=initComponents(main);
-  if(anchor)requestAnimationFrame(()=>document.getElementById(anchor)?.scrollIntoView());else window.scrollTo(0,0);
+  if(anchor){
+    const hash=location.hash;
+    anchorFrame=requestAnimationFrame(()=>{
+      if(location.hash!==hash)return;
+      let id=anchor;try{id=decodeURIComponent(anchor)}catch{}
+      const target=main.querySelector<HTMLElement>('#'+CSS.escape(id));
+      if(target)target.scrollIntoView({block:'start',behavior:'instant'});
+      else window.scrollTo({top:0,left:0,behavior:'instant'});
+    });
+  }else window.scrollTo({top:0,left:0,behavior:'instant'});
 }
 window.addEventListener('hashchange',render);render();
 const search=document.querySelector<HTMLInputElement>('#search')!;const results=document.querySelector<HTMLElement>('#search-results')!;

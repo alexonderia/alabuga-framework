@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { gridFrame, positionBounds } from './grid.js';
 
 import {VERSION} from './version.js';
 export {VERSION};
-export const DOCUMENT_SCHEMA_VERSION = 5 as const;
-export const SUPPORTED_DOCUMENT_SCHEMA_VERSIONS = [1,2,3,4,5] as const;
+export const DOCUMENT_SCHEMA_VERSION = 7 as const;
+export const SUPPORTED_DOCUMENT_SCHEMA_VERSIONS = [1,2,3,4,5,6,7] as const;
 export function isSafeUrl(value: string): boolean {
   if (!value || /[\u0000-\u0020\u007f\\]/.test(value) || value.startsWith('//')) return false;
   try { return ['https:', 'http:'].includes(new URL(value, 'https://alabuga.invalid/').protocol); }
@@ -14,7 +15,7 @@ const url = z.string().max(4096).refine(isSafeUrl, 'Разрешены отно�
 function safeImageData(v:string){if(/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(v))return true;if(!/^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(v))return false;try{const xml=atob(v.split(',')[1]);return /<svg\b/.test(xml)&&/<\/svg>\s*$/.test(xml)&&!/<(?:script|foreignObject)\b|<!DOCTYPE|<!ENTITY|\bon\w+\s*=|(?:href|src)\s*=\s*["'](?!#)|@import|url\(\s*["']?(?!#)/i.test(xml)}catch{return false}}
 const imageUrl = z.string().max(3000000).refine(v=>isSafeUrl(v) || /^asset:[a-f0-9]{64}$/.test(v) || safeImageData(v),'Нужна безопасная ссылка или изображение PNG, JPEG, WebP, GIF, SVG');
 const focalPoint=z.object({x:z.number().min(0).max(100),y:z.number().min(0).max(100)}).strict();
-const position = z.object({ col: z.number().int().min(1).max(24), row: z.number().int().min(1).max(1000), width: z.number().int().min(1).max(24), height: z.number().int().min(1).max(100) }).strict();
+const position = z.object({ col: z.number().min(-100).max(100), row: z.number().min(-100).max(1000), width: z.number().min(.001).max(200), height: z.number().min(.001).max(100), free:z.literal(true).optional() }).strict().refine(p=>p.free || [p.col,p.row,p.width,p.height].every(Number.isInteger)&&p.col>=1&&p.col<=24&&p.row>=1&&p.width>=1&&p.width<=24&&p.height>=1,'Сеточная позиция должна содержать целые ячейки');
 const action=z.discriminatedUnion('type',[
   z.object({type:z.literal('link'),href:url}).strict(),
   z.object({type:z.enum(['section','slide','modal']),target:z.string().max(64)}).strict(),
@@ -53,12 +54,13 @@ const widget = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('calendar'), date: isoDate }).strict(),
   z.object({ ...base, type: z.literal('table'), wrap:z.boolean().optional(), variant:z.enum(['corporate','striped','minimal']).optional(), columns: z.array(z.object({ key: z.string().regex(/^[a-zA-Z][\w-]{0,63}$/).refine(v => !['__proto__','constructor','prototype'].includes(v)), label: z.string().max(100) }).strict()).min(1).max(30), rows: z.array(z.record(z.string(), cell)).max(5000), pageSize: z.number().int().min(1).max(100).default(5) }).strict(),
 ]);
-const grid = z.object({ columns: z.number().int().min(1).max(24).default(12), rowHeight: z.number().int().min(32).max(160).default(64), gap: z.number().int().min(0).max(48).default(16) }).strict().default({ columns: 12, rowHeight: 64, gap: 16 });
+const frame = z.object({width:z.number().int().min(320).max(7680),height:z.number().int().min(180).max(4320),left:z.number().int().min(0).max(2000),right:z.number().int().min(0).max(2000),top:z.number().int().min(0).max(2000),bottom:z.number().int().min(0).max(2000)}).strict().refine(f=>f.left+f.right<f.width&&f.top+f.bottom<f.height,{message:'Поля должны оставлять место для сетки'});
+const grid = z.object({ columns: z.number().int().min(1).max(24).default(12), rowHeight: z.number().int().min(32).max(160).default(64), gap: z.number().int().min(0).max(48).default(16),frame:frame.optional(),responsive:z.object({tabletColumns:z.number().int().min(1).max(24),mobileColumns:z.number().int().min(1).max(24)}).strict().optional() }).strict().default({ columns: 12, rowHeight: 64, gap: 16 });
 const appearance=z.object({backgroundId:z.string().max(100).optional(),backgroundPlacement:z.enum(backgroundPlacements).optional(),fitted:z.boolean().optional(),theme:z.enum(['light','contrast','accent','image']).default('light'),spacing:z.enum(['compact','normal','generous']).default('normal'),width:z.enum(['wide','narrow']).default('wide'),layout:z.enum(['fixed','flow']).default('flow'),decoration:z.enum(['none','orbit','lines']).default('none'),background:imageUrl.optional(),focalPoint:focalPoint.optional(),mobileFocalPoint:focalPoint.optional(),focal:z.enum(['center','top','bottom','left','right']).default('center'),shade:z.enum(['medium','strong']).default('strong')}).strict();
 const slideChrome=z.object({header:z.object({visible:z.boolean().optional(),text:z.string().max(240).optional()}).strict().optional(),number:z.object({visible:z.boolean().optional(),value:z.string().max(20).optional(),format:z.enum(['padded','plain','total']).optional(),position:z.enum(['left','center','right']).optional(),background:z.enum(['transparent','white','ink','blue','light']).optional(),color:z.enum(['inherit','ink','blue','white','muted']).optional()}).strict().optional()}).strict();
 export type SlideChrome=z.infer<typeof slideChrome>;
 const page = z.object({ chrome:slideChrome.optional(), layoutVariant:z.enum(['primary','stacked','asymmetric']).optional(), id: z.string().regex(/^[a-zA-Z][\w-]{0,63}$/), title: z.string().max(200), role:z.enum(['header','content','footer']).optional(),composition:z.string().max(40).optional(),appearance:appearance.optional(),transition:z.enum(['none','fade','slide']).optional(), grid, widgets: z.array(widget).max(100) }).strict();
-const schema = z.object({ schemaVersion: z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4),z.literal(5)]), kind: z.enum(['page', 'presentation']), title: z.string().min(1).max(200), pages: z.array(page).min(1).max(100),modals:z.array(z.object({id:z.string().regex(/^[a-zA-Z][\w-]{0,63}$/),title:z.string().min(1).max(200),text}).strict()).max(20).optional() }).strict();
+const schema = z.object({ schemaVersion: z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4),z.literal(5),z.literal(6),z.literal(7)]), kind: z.enum(['page', 'presentation']), title: z.string().min(1).max(200), pages: z.array(page).min(1).max(100),modals:z.array(z.object({id:z.string().regex(/^[a-zA-Z][\w-]{0,63}$/),title:z.string().min(1).max(200),text}).strict()).max(20).optional() }).strict();
 export type AFDocument = z.infer<typeof schema>;
 export type Widget = z.infer<typeof widget>;
 export type TextBlock = z.infer<typeof contentBlock>;
@@ -79,7 +81,7 @@ export function validateDocument(input: unknown): ValidationResult {
   if (!parsed.success) return { success: false, issues: parsed.error.issues.map(e => ({ path: e.path.join('.'), message: e.message })) };
   const doc = parsed.data;
   // Keep older documents readable until they use a new serialized feature.
-  doc.schemaVersion=doc.schemaVersion===5||doc.pages.some(p=>p.chrome)?5:doc.schemaVersion===4||doc.pages.some(p=>p.widgets.some(w=>w.responsive))?4:3;
+  doc.schemaVersion=doc.schemaVersion===7||doc.pages.some(p=>p.widgets.some(w=>w.position.free))?7:doc.schemaVersion===6||doc.pages.some(p=>p.grid.frame||p.grid.responsive)?6:doc.schemaVersion===5||doc.pages.some(p=>p.chrome)?5:doc.schemaVersion===4||doc.pages.some(p=>p.widgets.some(w=>w.responsive))?4:3;
   const issues: ValidationIssue[] = [];
   const ids = new Set<string>();
   for(const modal of doc.modals??[]){if(ids.has(modal.id))issues.push({path:'modals',message:'Повторяющийся ID'});ids.add(modal.id)}
@@ -92,12 +94,18 @@ export function validateDocument(input: unknown): ValidationResult {
       ids.add(w.id);
       const r = widgetRegistry[w.type], a = w.position;
       if(w.type==='button'&&'target'in w.action){const target=w.action.target;const exists=w.action.type==='modal'?doc.modals?.some(m=>m.id===target):doc.pages.some(p=>p.id===target);if(!exists||w.action.type==='slide'&&doc.kind!=='presentation'||w.action.type==='section'&&doc.kind!=='page')issues.push({path:path+'.action',message:'Цель действия недоступна'});}
-      if (a.width < r.minWidth || a.height < r.minHeight) issues.push({ path: path + '.position', message: `Минимум для «${r.title}»: ${r.minWidth}×${r.minHeight}` });
-      if (a.col + a.width - 1 > p.grid.columns) issues.push({ path: path + '.position', message: 'Виджет выходит за границы колонок' });
-      if (doc.kind === 'presentation' && (a.row + a.height - 1) * (p.grid.rowHeight + p.grid.gap) - p.grid.gap > 688) issues.push({ path: path + '.position', message: 'Виджет выходит за высоту слайда' });
+      if(a.free){
+        const f=gridFrame(p.grid),b=positionBounds(p.grid,a),epsilon=.1;
+        if(b.width<1||b.height<1)issues.push({path:path+'.position',message:'Размер блока должен быть не меньше 1 px'});
+        if(b.x < -f.left-epsilon || b.x+b.width>f.width-f.left+epsilon || b.y < -f.top-epsilon || doc.kind==='presentation'&&b.y+b.height>f.height-f.top+epsilon)issues.push({path:path+'.position',message:'Блок выходит за границы холста'});
+      }else{
+        if (a.width < r.minWidth || a.height < r.minHeight) issues.push({ path: path + '.position', message: `Минимум для «${r.title}»: ${r.minWidth}×${r.minHeight}` });
+        if (a.col + a.width - 1 > p.grid.columns) issues.push({ path: path + '.position', message: 'Виджет выходит за границы колонок' });
+        if (doc.kind === 'presentation' && (a.row + a.height - 1) * (p.grid.rowHeight + p.grid.gap) - p.grid.gap > gridFrame(p.grid).contentHeight) issues.push({ path: path + '.position', message: 'Виджет выходит за высоту слайда' });
+      }
       for (const other of p.widgets.slice(0, wi)) {
         const b = other.position;
-        if (a.col < b.col + b.width && a.col + a.width > b.col && a.row < b.row + b.height && a.row + a.height > b.row) issues.push({ path: path + '.position', message: `Пересечение с ${other.id}` });
+        if (!a.free&&!b.free&&a.col < b.col + b.width && a.col + a.width > b.col && a.row < b.row + b.height && a.row + a.height > b.row) issues.push({ path: path + '.position', message: `Пересечение с ${other.id}` });
       }
       if (w.type === 'table') {
         const keys = w.columns.map(c => c.key);

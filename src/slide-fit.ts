@@ -1,3 +1,4 @@
+import {gridFrame,gridRows,remapSectionGrid} from './grid.js';
 import {resolveAssetUrl,type ResourceOptions} from './resource.js';
 import {type Section,type SlideTypography,validateDocument,backgroundPlacements} from './schema.js';
 import {renderDocument} from './runtime.js';
@@ -13,14 +14,14 @@ function measurementDocument(slide:Section,title='Проверка оформл�
 async function deadline<T>(work:Promise<T>,signal?:AbortSignal):Promise<T>{let timer:ReturnType<typeof setTimeout>|undefined;let cancel:()=>void=()=>{};try{return await Promise.race([work,new Promise<T>((_,reject)=>{timer=setTimeout(()=>reject(new Error('Не удалось загрузить шрифт или изображение.')),8000);cancel=()=>reject(signal?.reason??new Error('Отменено'));signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted)cancel()})])}finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel)}}
 export async function measureSlide(slide:Section,options:FitSlideOptions={}):Promise<string[]>{
  options.signal?.throwIfAborted();const doc=measurementDocument(slide,options.documentTitle),valid=validateDocument(doc);if(!valid.success)return valid.issues.map(i=>i.message);
- const host=document.createElement('div');host.style.cssText='position:fixed;left:-20000px;top:0;width:1600px;visibility:hidden;pointer-events:none';document.body.append(host);
+ const host=document.createElement('div');host.style.cssText='position:fixed;left:-20000px;top:0;width:'+gridFrame(slide.grid).width+'px;visibility:hidden;pointer-events:none';document.body.append(host);
  let controller:ReturnType<typeof renderDocument>|undefined;
  try{
   controller=renderDocument(host,doc,{editing:true,resolveAsset:options.resolveAsset,assetsBaseUrl:options.assetsBaseUrl});
   await deadline(document.fonts.ready,options.signal);await deadline(Promise.all(Array.from(host.querySelectorAll('img')).map(img=>img.decode())),options.signal);
   await new Promise<void>(r=>requestAnimationFrame(()=>r()));options.signal?.throwIfAborted();
   const issues=controller.checkOverflow(),shell=host.querySelector<HTMLElement>('.af-slide')!,bounds=shell.getBoundingClientRect();
-  const placement=slide.appearance?.backgroundPlacement,side=placement?.includes('quarter')?400:placement?.includes('third')?1600/3:0,scale=bounds.width/1600;
+  const frame=gridFrame(slide.grid),placement=slide.appearance?.backgroundPlacement,side=placement?.includes('quarter')?frame.width/4:placement?.includes('third')?frame.width/3:0,scale=bounds.width/frame.width;
   const background=backgrounds.find(b=>b.id===slide.appearance?.backgroundId||b.src===slide.appearance?.background);
   const safe=placement==='full'&&background?background.safeArea:undefined;
   if(slide.appearance?.background&&(placement==='full'||!placement&&slide.appearance.theme==='image')&&(!background||background.overlay==='strong')&&(slide.appearance.theme!=='image'||slide.appearance.shade!=='strong'))issues.push('Для текста поверх этого фона требуется контрастная тема с сильным затемнением. Снимите закрепление фона или измените его настройки.');
@@ -28,7 +29,7 @@ export async function measureSlide(slide:Section,options:FitSlideOptions={}):Pro
    const box=host.querySelector<HTMLElement>(`[data-widget-id="${w.id}"]`)!,rect=box.getBoundingClientRect();
    if(rect.left<bounds.left+24||rect.right>bounds.right-24||rect.top<bounds.top+24||rect.bottom>bounds.bottom-48)issues.push('Блок выходит за безопасную область: '+w.id);
    if(side&&(placement?.startsWith('left')?rect.left<bounds.left+(side+16)*scale:rect.right>bounds.right-(side+16)*scale))issues.push('Текст и боковая графика пересекаются: '+w.id);
-   if(safe&&(rect.left<bounds.left+safe.x*16*scale||rect.right>bounds.left+(safe.x+safe.width)*16*scale||rect.top<bounds.top+safe.y*9*scale||rect.bottom>bounds.top+(safe.y+safe.height)*9*scale))issues.push('Блок выходит за безопасную область фона: '+w.id);
+   if(safe&&(rect.left<bounds.left+safe.x*frame.width/100*scale||rect.right>bounds.left+(safe.x+safe.width)*frame.width/100*scale||rect.top<bounds.top+safe.y*frame.height/100*scale||rect.bottom>bounds.top+(safe.y+safe.height)*frame.height/100*scale))issues.push('Блок выходит за безопасную область фона: '+w.id);
    for(const n of box.querySelectorAll<HTMLElement>('.af-widget__content,.af-table-scroll'))if(n.scrollHeight>n.clientHeight+2||n.scrollWidth>n.clientWidth+2)issues.push('Содержание не помещается: '+w.id);
    const minima:Record<string,number>={'.af-title,.af-quote__text':64,'.af-prose p,.af-list,.af-feature__text':32,'.af-feature__title':36,'.af-caption,.af-quote__author':24,'.af-table th,.af-table td':28,'.af-metric__value':96};
    for(const [selector,min]of Object.entries(minima))for(const n of box.querySelectorAll<HTMLElement>(selector))if(parseFloat(getComputedStyle(n).fontSize)<min-.1)issues.push('Размер текста ниже читаемого минимума: '+w.id);
@@ -66,7 +67,7 @@ export async function fitSlide(input:Section,options:FitSlideOptions={}):Promise
  const placements=options.keepBackground?[input.appearance?.backgroundPlacement??(input.appearance?.background?'full':'none')]:options.placement?[options.placement]:['right-third','left-quarter','full','none','right-quarter','left-third'] as BackgroundPlacement[];
  search:for(const placement of placements)for(const headerRows of (canLayout?[2,3,4]:[2])){
   const base=structuredClone(input);base.appearance={...plain,...base.appearance,fitted:true,layout:'fixed'};
-  if(canLayout&&!layout(base,placement,headerRows)){base.widgets=structuredClone(input.widgets);base.grid=structuredClone(input.grid)}
+  if(canLayout){if(!layout(base,placement,headerRows)){base.widgets=structuredClone(input.widgets);base.grid=structuredClone(input.grid)}else if(input.grid.frame){const mapped=remapSectionGrid(base,input.grid,'presentation');base.grid=mapped.grid;base.widgets=mapped.widgets}}
   if(!options.keepBackground){
    base.appearance.decoration='none';base.appearance.backgroundPlacement=placement;
    if(placement==='none'){delete base.appearance.background;delete base.appearance.backgroundId;base.appearance.theme='light'}else{

@@ -518,6 +518,24 @@
       "method": "Local inventory, original archived SVG hashes and current implementation review; no new Figma call",
       "bytes": 21712,
       "sha256": "21c2f3cc54aa7323ec8bee814865a5ae06c850af2367ba7bfdd046529a0c27c1"
+    },
+    {
+      "path": "design/figma/grid-2026-11-20/grid.json",
+      "kind": "grid-reference",
+      "capturedOn": "2026-11-20",
+      "nodeId": "625:1830",
+      "method": "Figma read-only design context and screenshot",
+      "bytes": 661,
+      "sha256": "03427ea4dcf3989b4b67aba88faa87c551f1d58e19e1f7ae92ca1045b22ec997"
+    },
+    {
+      "path": "design/figma/grid-2026-11-20/grid.png",
+      "kind": "grid-reference",
+      "capturedOn": "2026-11-20",
+      "nodeId": "625:1830",
+      "method": "Figma read-only design context and screenshot",
+      "bytes": 11931,
+      "sha256": "54dc0af8a03d27a44ff4f3786c3258c434d6d0914c7f0ddba90d69b149d6a4ea"
     }
   ],
   "coverage": [
@@ -975,6 +993,14 @@
         "basis": "design/figma/p2-user-references-2026-10-22.json",
         "status": "Visible screenshot variants reviewed; original binary files not archived"
       }
+    }
+  ],
+  "extensions": [
+    {
+      "nodeId": "625:1830",
+      "date": "2026-11-20",
+      "data": "design/figma/grid-2026-11-20/grid.json",
+      "screenshot": "design/figma/grid-2026-11-20/grid.png"
     }
   ]
 }
